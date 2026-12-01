@@ -259,7 +259,20 @@ Configurado en [`infrastructure/terraform/monitoring.tf`](../infrastructure/terr
 - **Pruebas automatizadas verificadas:**
   - Backend: `ruff check` (`All checks passed!`) y `pytest -v` (`4 passed`: `/health`, `/ready`, verificación JWT, RBAC 401/403, catálogo/CRUD, checkout idempotente, concurrencia/stock, aislamiento entre clientes y devolución única de stock).
   - Frontend: `npm run lint` (`0` errores), `npm test` (`5 passed`: `BookCard` S/, `CartPage`, validación Zod en `LoginPage`, `ProtectedRoute`, `EmptyState`) y `npm run build` (`vite build` exitoso).
-- **Pruebas k6 y resiliencia:** Definidas en [`tests/load/catalog.js`](../tests/load/catalog.js), [`tests/load/checkout.js`](../tests/load/checkout.js) y [`tests/load/stress.js`](../tests/load/stress.js) para escenarios `10`, `25`, `50`, `100` y `200` VUs. Pendientes de ejecución sobre entorno AWS desplegado.
+- **Validación de Infraestructura como Código:**
+  - `terraform init` (`hashicorp/aws v5.100.0`) y `terraform validate` (`Terraform v1.17.2`) ejecutados con éxito: **`Success! The configuration is valid.`** (0 errores, 0 advertencias).
+- **Pruebas de carga reales ejecutadas con k6 v2.4.0** (script [`tests/load/catalog.js`](../tests/load/catalog.js) contra backend local FastAPI `1 worker` en Lima conectado a Supabase `aws-1-us-west-2` vía `NullPool` puerto `6543`, etapas `5s/15s/5s`):
+
+| Escenario | VU | Latencia prom. | p95 medido | Solicitudes/s | Errores (%) | Checks exitosos | Observación real |
+|---|---|---|---|---|---|---|---|
+| E1 | 10 | 4,10 s | 5,82 s | 1,75 req/s | 0,00 % | 78 / 78 (100 %) | Sin errores HTTP; latencia dominada por handshake TLS Lima ↔ `us-west-2` con `NullPool` |
+| E2 | 25 | 3,64 s | 3,92 s | 4,38 req/s | 0,00 % | 219 / 219 (100 %) | Sin errores HTTP; umbral `rate<0.01` cumplido |
+| E3 | 50 | 8,37 s | 12,68 s | 4,51 req/s | 0,00 % | 270 / 270 (100 %) | Sin errores HTTP; saturación de 1 solo worker local y apertura de conexiones por request |
+| E4 / E5 | 100 / 200 | Pendiente AWS | Pendiente AWS | Pendiente AWS | Pendiente AWS | — | Requiere despliegue multi-instancia en AWS EC2 + ASG |
+
+> **Análisis técnico de los datos medidos:** La tasa de errores fue **0,00 %** en los tres escenarios (`E1–E3`). El umbral `p95 < 500 ms` no se cumplió en la prueba local porque el servidor local abre una nueva conexión TLS por solicitud (`NullPool` en puerto `6543`) cruzando Internet desde Lima hasta Supabase en `us-west-2` (Oregón). Para alcanzar `p95 < 500 ms` en producción se requiere desplegar el backend dentro de la región AWS cercana a Supabase, usar múltiples workers/instancias detrás del ALB y evaluar Session Pooler con `QueuePool` o caché de catálogo.
+
+- **Pruebas de resiliencia y despliegue AWS:** Pendientes de autenticación AWS (`aws login` / `aws configure`) y autorización explícita para `terraform apply`.
 
 ### 4.3 Estimación y optimización de costos (FinOps)
 
@@ -313,3 +326,4 @@ Las únicas capturas que faltan pegar en tu `.docx` son las tomadas directamente
    - GitHub → `https://github.com/Krysthel1/bookly-cloud/actions` → **Figura 43**
 3. **AWS / Terraform / k6 (requieren ejecutar `terraform plan` / `apply` y `k6` en tu cuenta AWS):**
    - `Figuras 7, 12, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 29, 30, 44`.
+
