@@ -31,6 +31,7 @@ export function AdminBooksPage() {
     pages: '240',
     language: 'Español',
     cover_url: '',
+    gallery_urls: '',
     is_featured: false,
     author_id: '',
     category_id: '',
@@ -66,6 +67,7 @@ export function AdminBooksPage() {
       pages: '240',
       language: 'Español',
       cover_url: '',
+      gallery_urls: '',
       is_featured: false,
       author_id: authors?.items[0]?.id || '',
       category_id: categories?.items[0]?.id || '',
@@ -86,6 +88,7 @@ export function AdminBooksPage() {
       pages: String(book.pages || 200),
       language: book.language,
       cover_url: book.cover_url || '',
+      gallery_urls: book.images.map((i) => i.image_url).join('\n'),
       is_featured: book.is_featured,
       author_id: book.authors[0]?.id || '',
       category_id: book.categories[0]?.id || '',
@@ -96,6 +99,13 @@ export function AdminBooksPage() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
+      const extraUrls = form.gallery_urls
+        .split(/\r?\n/)
+        .map((u) => u.trim())
+        .filter(Boolean)
+      const allUrls = form.cover_url
+        ? [form.cover_url, ...extraUrls.filter((u) => u !== form.cover_url)]
+        : extraUrls
       const payload = {
         title: form.title,
         isbn: form.isbn,
@@ -110,6 +120,11 @@ export function AdminBooksPage() {
         publisher_id: form.publisher_id || undefined,
         author_ids: form.author_id ? [form.author_id] : [],
         category_ids: form.category_id ? [form.category_id] : [],
+        gallery_images: allUrls.map((image_url, idx) => ({
+          image_url,
+          display_order: idx,
+          is_primary: idx === 0,
+        })),
       }
       if (editingBook) return adminApi.updateBook(editingBook.id, payload)
       return adminApi.createBook(payload)
@@ -332,6 +347,14 @@ export function AdminBooksPage() {
                   <input type="file" accept="image/*" className="hidden" onChange={handleCoverUpload} />
                 </label>
               </div>
+            </div>
+            <div className="sm:col-span-2 space-y-1">
+              <Label>Galería adicional (una URL por línea, opcional)</Label>
+              <Textarea
+                value={form.gallery_urls}
+                onChange={(e) => setForm({ ...form, gallery_urls: e.target.value })}
+                placeholder="https://.../imagen1.webp"
+              />
             </div>
             <div className="sm:col-span-2 space-y-1">
               <Label>Sinopsis</Label>

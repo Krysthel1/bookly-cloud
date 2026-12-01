@@ -106,3 +106,11 @@ def read_notification(
     db: Session = Depends(get_db),
 ):
     return user_service.mark_notification_read(db, current_user, notification_id)
+
+
+@router.get("/users/me/reviews")
+def get_my_reviews(
+    current_user: Profile = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    return user_service.list_my_reviews(db, current_user)

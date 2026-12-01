@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 
 from app.exceptions.handlers import NotFoundException
 from app.models.commerce import Address, Order
-from app.models.operations import Notification
+from app.models.operations import Notification, Review
 from app.models.user import Profile, UserRole
 from app.repositories.pagination import paginate_query
 from app.schemas.user import (
@@ -121,6 +121,28 @@ def mark_notification_read(db: Session, user: Profile, notification_id: UUID) ->
     db.commit()
     db.refresh(notif)
     return notif
+
+
+def list_my_reviews(db: Session, user: Profile) -> list[dict]:
+    rows = db.scalars(
+        select(Review)
+        .options(selectinload(Review.book))
+        .where(Review.user_id == user.id, Review.deleted_at.is_(None))
+        .order_by(Review.created_at.desc())
+    ).all()
+    return [
+        {
+            "id": str(r.id),
+            "book_id": str(r.book_id),
+            "book_title": r.book.title if r.book else "Libro",
+            "book_slug": r.book.slug if r.book else "",
+            "rating": r.rating,
+            "title": r.title,
+            "comment": r.comment,
+            "created_at": r.created_at.isoformat(),
+        }
+        for r in rows
+    ]
 
 
 # --- Admin Clientes ---

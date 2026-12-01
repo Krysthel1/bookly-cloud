@@ -46,11 +46,33 @@ Incluye tienda pública, autenticación Supabase Auth, portal *Mi Cuenta*, check
 ## 2. Análisis de Requisitos y Atributos de Calidad
 
 ### 2.1 Requisitos funcionales (RF-01 a RF-23)
-Todos los requisitos RF-01 a RF-23 están implementados en frontend y backend con persistencia real en Supabase PostgreSQL:
-- **Visitante:** Catálogo paginado, búsqueda por título/autor/ISBN, filtros, detalle del libro, reseñas, registro/login/recuperación (`RF-01`, `RF-02`, `RF-04`, `RF-05`).
-- **Cliente:** Perfil, direcciones, carrito persistente en PostgreSQL, favoritos, cupones, checkout en 5 etapas con pagos simulados (`tarjeta`, `yape`, `plin`, `contra_entrega`), historial, seguimiento, cancelación con devolución única de stock, reseñas y notificaciones (`RF-03`, `RF-06`–`RF-13`).
-- **Administrador:** Dashboard KPIs + 6 gráficos Recharts con filtro de fechas, CRUD de libros con subida a Supabase Storage, CRUD de categorías y autores con búsqueda y paginación, inventario kardex, pedidos con detalle y transiciones autorizadas, clientes con filtro e historial de compras, cupones, reportes CSV con filtro de fechas y auditoría (`RF-14`–`RF-22`).
-- **Infraestructura:** `GET /health` y `GET /ready` (`RF-23`).
+Todos los requisitos RF-01 a RF-23 están implementados y verificados en frontend y backend con persistencia real en Supabase PostgreSQL:
+
+| ID | Módulo | Estado | Implementación verificada |
+|---|---|---|---|
+| RF-01 | Autenticación | Cumplido | Registro, confirmación, login, cierre de sesión, recuperación y restablecimiento vía Supabase Auth (`AuthPages.tsx`) |
+| RF-02 | Protección y roles | Cumplido | `ProtectedRoute` + verificación JWKS/HS256 en FastAPI; registro público asigna solo `customer` |
+| RF-03 | Perfil y direcciones | Cumplido | Edición de perfil, subida de avatar a Storage (`avatars`), CRUD y selección principal de direcciones (`AccountPages.tsx`) |
+| RF-04 | Catálogo | Cumplido | Búsqueda título/autor/ISBN, filtros (categoría, precio, stock, ofertas), ordenamiento y paginación backend |
+| RF-05 | Detalle del libro | Cumplido | Portada, galería de imágenes, sinopsis, ISBN, valoración, reseñas y relacionados (`BookDetailPage.tsx`) |
+| RF-06 | Carrito persistente | Cumplido | Carrito persistente en PostgreSQL (`carts`, `cart_items`), validación de stock y sincronización al ingresar |
+| RF-07 | Favoritos | Cumplido | Agregar/quitar favoritos persistidos (`favorites`) y vista en Mi Cuenta |
+| RF-08 | Cupones | Cumplido | Validación de vigencia, monto mínimo y límite de uso en servidor (`POST /api/v1/coupons/validate`) |
+| RF-09 | Checkout 5 etapas | Cumplido | Datos, dirección, envío, pago y confirmación con `order_code` único y cabecera `Idempotency-Key` |
+| RF-10 | Pagos simulados | Cumplido | Tarjeta, Yape, Plin y contra entrega sin guardar datos financieros sensibles |
+| RF-11 | Pedidos cliente | Cumplido | Historial, seguimiento y cancelación con devolución única de stock (`stock_restored`) |
+| RF-12 | Reseñas | Cumplido | Publicación en detalle del libro, recálculo de promedio y pestaña *Mis reseñas* en Mi Cuenta |
+| RF-13 | Notificaciones | Cumplido | Alertas automáticas por pedido/estado y marcado como leída |
+| RF-14 | Dashboard Admin | Cumplido | 9 KPIs reales y 6 gráficos Recharts con filtro de rango de fechas (`AdminDashboardPage.tsx`) |
+| RF-15 | Gestión de libros | Cumplido | CRUD completo, portada + galería en Supabase Storage, precios, descuentos y destacados |
+| RF-16 | Categorías y Autores | Cumplido | CRUD completo con búsqueda y paginación (`AdminOperationsPages.tsx`) |
+| RF-17 | Inventario | Cumplido | Entradas, salidas, ajustes, historial kardex con responsable y alertas de stock bajo/agotado |
+| RF-18 | Pedidos Admin | Cumplido | Listado, filtros, modal de detalle y transiciones autorizadas de estado |
+| RF-19 | Clientes | Cumplido | Listado, búsqueda, filtro por estado y modal de historial de compras por cliente |
+| RF-20 | Descuentos | Cumplido | Cupones porcentuales/fijos, vigencia, límite de usos y activación |
+| RF-21 | Reportes | Cumplido | Ventas, inventario, clientes y más vendidos con filtro por fechas y exportación CSV |
+| RF-22 | Auditoría | Cumplido | Trazabilidad de operaciones administrativas en `audit_logs` |
+| RF-23 | Infraestructura | Cumplido | `GET /health` y `GET /ready` verificando conectividad real con PostgreSQL |
 
 #### Figura 2. Diagrama de casos de uso de BOOKLY
 ```mermaid

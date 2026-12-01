@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bell, Heart, MapPin, Package, Settings, Trash2, User } from 'lucide-react'
+import { Bell, Heart, MapPin, MessageSquare, Package, Settings, Star, Trash2, Upload, User } from 'lucide-react'
 import { toast } from 'sonner'
 import { accountApi, favoritesApi, ordersApi } from '@/services/booklyApi'
 import { useAuthStore } from '@/stores/useAuthStore'
@@ -21,6 +21,7 @@ export function AccountLayout() {
     { to: '/mi-cuenta/pedidos', label: 'Mis pedidos', icon: Package },
     { to: '/mi-cuenta/direcciones', label: 'Direcciones', icon: MapPin },
     { to: '/mi-cuenta/favoritos', label: 'Favoritos', icon: Heart },
+    { to: '/mi-cuenta/resenas', label: 'Mis reseñas', icon: MessageSquare },
     { to: '/mi-cuenta/notificaciones', label: 'Notificaciones', icon: Bell },
     { to: '/mi-cuenta/configuracion', label: 'Configuración', icon: Settings },
   ]
@@ -73,9 +74,35 @@ export function AccountProfilePage() {
     onError: (err) => toast.error(extractApiError(err)),
   })
 
+  const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file) return
+    try {
+      await accountApi.uploadAvatar(file)
+      await fetchProfile()
+      toast.success('Avatar actualizado en Supabase Storage')
+    } catch (err) {
+      toast.error(extractApiError(err))
+    }
+  }
+
   return (
     <div className="rounded-xl border bg-card/40 p-6 space-y-5">
       <h2 className="font-serif text-2xl font-semibold">Información personal</h2>
+      <div className="flex items-center gap-4">
+        <div className="h-16 w-16 overflow-hidden rounded-full border bg-primary/10 flex items-center justify-center">
+          {profile?.avatar_url ? (
+            <img src={profile.avatar_url} alt={profile.full_name} className="h-full w-full object-cover" />
+          ) : (
+            <User className="h-7 w-7 text-primary" />
+          )}
+        </div>
+        <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border px-3 py-2 text-xs font-medium hover:bg-muted">
+          <Upload className="h-3.5 w-3.5" />
+          Cambiar avatar
+          <input type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+        </label>
+      </div>
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -146,6 +173,14 @@ export function AccountAddressesPage() {
     },
   })
 
+  const setDefaultMutation = useMutation({
+    mutationFn: (id: string) => accountApi.updateAddress(id, { is_default: true }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['my-addresses'] })
+      toast.success('Dirección principal actualizada')
+    },
+  })
+
   return (
     <div className="space-y-6">
       <div className="grid gap-4 sm:grid-cols-2">
@@ -156,9 +191,20 @@ export function AccountAddressesPage() {
                 <span className="font-semibold">{addr.label}</span>
                 {addr.is_default && <Badge variant="gold">Principal</Badge>}
               </div>
-              <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(addr.id)}>
-                <Trash2 className="h-4 w-4 text-destructive" />
-              </Button>
+              <div className="flex items-center gap-1">
+                {!addr.is_default && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setDefaultMutation.mutate(addr.id)}
+                  >
+                    Principal
+                  </Button>
+                )}
+                <Button variant="ghost" size="icon" onClick={() => deleteMutation.mutate(addr.id)}>
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </div>
             </div>
             <p className="text-sm">{addr.recipient_name} • {addr.phone}</p>
             <p className="text-xs text-muted-foreground">{addr.street_address}</p>
@@ -433,6 +479,45 @@ export function AccountNotificationsPage() {
             </Button>
           )}
         </div>
+      ))}
+    </div>
+  )
+}
+
+export function AccountReviewsPage() {
+  const { data: reviews } = useQuery({
+    queryKey: ['my-reviews'],
+    queryFn: () => accountApi.listMyReviews(),
+  })
+
+  if (!reviews || reviews.length === 0) {
+    return (
+      <EmptyState
+        icon={MessageSquare}
+        title="Sin reseñas publicadas"
+        description="Cuando califiques tus libros favoritos aparecerán aquí."
+      />
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {reviews.map((rev) => (
+        <Link
+          key={rev.id}
+          to={`/libros/${rev.book_slug}`}
+          className="block rounded-xl border bg-card/40 p-4 space-y-1.5 hover:border-primary/40"
+        >
+          <div className="flex items-center justify-between">
+            <p className="font-serif font-semibold">{rev.book_title}</p>
+            <span className="inline-flex items-center gap-1 text-xs font-medium text-bookly-gold">
+              <Star className="h-3.5 w-3.5 fill-bookly-gold" />
+              {rev.rating}/5
+            </span>
+          </div>
+          {rev.title && <p className="text-sm font-medium">{rev.title}</p>}
+          <p className="text-xs text-muted-foreground">{rev.comment}</p>
+        </Link>
       ))}
     </div>
   )

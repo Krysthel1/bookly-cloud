@@ -316,6 +316,7 @@ def update_book(db: Session, book_id: UUID, payload: BookUpdate, actor: Profile)
     data = payload.model_dump(exclude_unset=True)
     author_ids = data.pop("author_ids", None)
     category_ids = data.pop("category_ids", None)
+    gallery_images = data.pop("gallery_images", None)
     new_stock = data.pop("stock", None)
 
     for key, value in data.items():
@@ -345,6 +346,19 @@ def update_book(db: Session, book_id: UUID, payload: BookUpdate, actor: Profile)
         db.query(BookCategory).filter(BookCategory.book_id == book.id).delete()
         for cid in category_ids:
             db.add(BookCategory(book_id=book.id, category_id=cid))
+
+    if gallery_images is not None:
+        db.query(BookImage).filter(BookImage.book_id == book.id).delete()
+        for idx, img in enumerate(gallery_images):
+            db.add(
+                BookImage(
+                    book_id=book.id,
+                    image_url=img["image_url"],
+                    alt_text=img.get("alt_text") or f"Imagen de {book.title}",
+                    display_order=img.get("display_order", idx),
+                    is_primary=img.get("is_primary", idx == 0),
+                )
+            )
 
     record_audit_log(
         db,

@@ -178,6 +178,21 @@ export const accountApi = {
     const { data } = await apiClient.patch<Notification>(`/users/me/notifications/${id}/read`)
     return data
   },
+  listMyReviews: async () => {
+    const { data } = await apiClient.get<
+      Array<{
+        id: string
+        book_id: string
+        book_title: string
+        book_slug: string
+        rating: number
+        title?: string | null
+        comment: string
+        created_at: string
+      }>
+    >('/users/me/reviews')
+    return data
+  },
 }
 
 export const adminApi = {

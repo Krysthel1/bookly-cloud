@@ -28,6 +28,7 @@ import {
   AccountOrderDetailPage,
   AccountOrdersPage,
   AccountProfilePage,
+  AccountReviewsPage,
   AccountSettingsPage,
 } from '@/pages/AccountPages'
 import {
@@ -112,6 +113,7 @@ export function App() {
                   <Route path="pedidos/:orderId" element={<AccountOrderDetailPage />} />
                   <Route path="direcciones" element={<AccountAddressesPage />} />
                   <Route path="favoritos" element={<AccountFavoritesPage />} />
+                  <Route path="resenas" element={<AccountReviewsPage />} />
                   <Route path="notificaciones" element={<AccountNotificationsPage />} />
                   <Route path="configuracion" element={<AccountSettingsPage />} />
                 </Route>

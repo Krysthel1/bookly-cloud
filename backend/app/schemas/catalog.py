@@ -131,6 +131,7 @@ class BookUpdate(BaseModel):
     is_active: bool | None = None
     author_ids: list[UUID] | None = None
     category_ids: list[UUID] | None = None
+    gallery_images: list[BookImageCreate] | None = None
 
 
 class BookOut(BaseModel):
