@@ -196,6 +196,13 @@ export const accountApi = {
 }
 
 export const adminApi = {
+  listDemoCustomers: async (params?: { search?: string; page?: number; page_size?: number }) => {
+    const { data } = await apiClient.get<{
+      total: number
+      items: Array<{ id: string; full_name: string; email: string; created_at: string; is_demo: true }>
+    }>('/admin/demo-customers', { params })
+    return data
+  },
   getDashboard: async (params?: { start_date?: string; end_date?: string }) => {
     const { data } = await apiClient.get<DashboardData>('/admin/dashboard', { params })
     return data
