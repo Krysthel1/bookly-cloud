@@ -38,6 +38,11 @@ export function AdminDashboardPage() {
       }),
   })
 
+  const { data: demoSummary } = useQuery({
+    queryKey: ['admin-demo-customer-count'],
+    queryFn: () => adminApi.listDemoCustomers({ page: 1, page_size: 1 }),
+  })
+
   if (isLoading || !data) {
     return (
       <div className="space-y-6">
@@ -58,7 +63,9 @@ export function AdminDashboardPage() {
     { label: 'Ventas del mes', value: formatPEN(kpis.month_sales), icon: DollarSign },
     { label: 'Ticket promedio', value: formatPEN(kpis.average_ticket), icon: ShoppingBag },
     { label: 'Cantidad de pedidos', value: String(kpis.orders_count), icon: ShoppingBag },
-    { label: 'Clientes registrados', value: String(kpis.customers_count), icon: Users },
+    { label: 'Clientes reales registrados', value: String(kpis.customers_count), icon: Users },
+    { label: 'Clientes SIMULADOS', value: String(demoSummary?.total ?? 0), icon: Users },
+    { label: 'Vista DEMO (real + simulado)', value: String(kpis.customers_count + (demoSummary?.total ?? 0)), icon: Users },
     { label: 'Libros registrados', value: String(kpis.books_count), icon: BookOpen },
     {
       label: 'Stock bajo / Variación',
@@ -73,7 +80,7 @@ export function AdminDashboardPage() {
         <div>
           <h1 className="font-serif text-3xl font-bold">Dashboard ejecutivo</h1>
           <p className="text-sm text-muted-foreground">
-            Indicadores operativos y comerciales en tiempo real desde FastAPI.
+            Indicadores operativos desde FastAPI. Los registros SIMULADOS se muestran separados de los usuarios reales.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
