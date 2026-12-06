@@ -229,6 +229,42 @@ def admin_patch_order_status(
     )
 
 
+# --- Clientes simulados (solo demostración, no son usuarios de Auth) ---
+@router.get("/demo-customers")
+def admin_demo_customers(
+    search: str = "",
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=20, ge=1, le=100),
+    _admin: Profile = Depends(require_admin),
+    db: Session = Depends(get_db),
+):
+    from sqlalchemy import text
+
+    term = f"%{search.strip()}%"
+    total = db.execute(
+        text("SELECT count(*) FROM public.demo_customers WHERE (:search = '' OR full_name ILIKE :term OR email ILIKE :term)"),
+        {"search": search.strip(), "term": term},
+    ).scalar_one()
+    rows = db.execute(
+        text("""
+            SELECT id::text AS id, full_name, email, created_at
+            FROM public.demo_customers
+            WHERE (:search = '' OR full_name ILIKE :term OR email ILIKE :term)
+            ORDER BY created_at DESC
+            LIMIT :page_size OFFSET :offset
+        """),
+        {"search": search.strip(), "term": term, "page_size": page_size, "offset": (page - 1) * page_size},
+    ).mappings().all()
+    return {
+        "total": total,
+        "items": [
+            {"id": row["id"], "full_name": row["full_name"], "email": row["email"],
+             "created_at": row["created_at"].isoformat(), "is_demo": True}
+            for row in rows
+        ],
+    }
+
+
 # --- Clientes ---
 @router.get("/users", response_model=PaginatedResponse[AdminUserOut])
 def admin_users(
