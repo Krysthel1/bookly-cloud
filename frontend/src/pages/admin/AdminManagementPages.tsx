@@ -15,7 +15,6 @@ export function AdminCustomersPage() {
   const [search, setSearch] = useState('')
   const [activeFilter, setActiveFilter] = useState<string>('')
   const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null)
-  const [demoPage, setDemoPage] = useState(1)
 
   const { data } = useQuery({
     queryKey: ['admin-users', search, activeFilter],
@@ -24,11 +23,6 @@ export function AdminCustomersPage() {
         search: search || undefined,
         is_active: activeFilter === '' ? undefined : activeFilter === 'true',
       }),
-  })
-
-  const { data: demoCustomers } = useQuery({
-    queryKey: ['admin-demo-customers', search, demoPage],
-    queryFn: () => adminApi.listDemoCustomers({ search: search || undefined, page: demoPage, page_size: 20 }),
   })
 
   const { data: userOrders } = useQuery({
@@ -60,14 +54,6 @@ export function AdminCustomersPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border bg-card/40 p-4 space-y-1">
-        <p className="font-semibold">Vista de demostración: {(data?.meta.total ?? 0) + (demoCustomers?.total ?? 0)} clientes</p>
-        <p className="text-sm text-muted-foreground">
-          {data?.meta.total ?? 0} cuentas reales y {demoCustomers?.total ?? 0} registros ficticios (SIMULADO).
-          Los ficticios no son usuarios de Supabase Auth, no pueden iniciar sesión y no representan registros reales.
-        </p>
-      </div>
-      <p className="text-sm font-semibold">Usuarios reales</p>
       <div className="overflow-x-auto rounded-xl border">
         <table className="w-full text-left text-sm">
           <thead className="border-b bg-card/60 text-xs uppercase text-muted-foreground">
@@ -106,35 +92,6 @@ export function AdminCustomersPage() {
             ))}
           </tbody>
         </table>
-      </div>
-
-      <div className="space-y-3">
-        <div className="flex items-center justify-between gap-3">
-          <h2 className="font-semibold">Clientes de demostración <Badge variant="outline">SIMULADO</Badge></h2>
-          <span className="text-sm text-muted-foreground">{demoCustomers?.total ?? 0} ficticios</span>
-        </div>
-        <div className="overflow-x-auto rounded-xl border">
-          <table className="w-full text-left text-sm">
-            <thead className="border-b bg-card/60 text-xs uppercase text-muted-foreground">
-              <tr><th className="p-3">Nombre</th><th className="p-3">Correo ficticio</th><th className="p-3">Tipo</th><th className="p-3">Registro simulado</th></tr>
-            </thead>
-            <tbody className="divide-y">
-              {(demoCustomers?.items || []).map((u) => (
-                <tr key={u.id}>
-                  <td className="p-3 font-medium">{u.full_name}</td>
-                  <td className="p-3">{u.email}</td>
-                  <td className="p-3"><Badge variant="outline">SIMULADO</Badge></td>
-                  <td className="p-3 text-xs">{formatDatePE(u.created_at)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="flex items-center justify-end gap-3">
-          <Button variant="outline" size="sm" disabled={demoPage <= 1} onClick={() => setDemoPage((p) => p - 1)}>Anterior</Button>
-          <span className="text-xs text-muted-foreground">Página {demoPage} de {Math.max(1, Math.ceil((demoCustomers?.total ?? 0) / 20))}</span>
-          <Button variant="outline" size="sm" disabled={demoPage * 20 >= (demoCustomers?.total ?? 0)} onClick={() => setDemoPage((p) => p + 1)}>Siguiente</Button>
-        </div>
       </div>
 
       <Dialog open={Boolean(selectedUser)} onOpenChange={(open) => !open && setSelectedUser(null)}>
